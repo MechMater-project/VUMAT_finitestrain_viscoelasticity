@@ -1,0 +1,164 @@
+*Heading
+*Preprint, echo=NO, model=NO, history=NO
+*Node
+ 1, 0., 0., 0.
+ 2, 1, 0., 0.
+ 3, 1, 1, 0.
+ 4, 0., 1, 0.
+ 5, 0., 0., 1
+ 6, 1, 0., 1
+ 7, 1, 1,1
+ 8, 0., 1, 1
+*Element, type=C3D8
+ 1, 1, 2, 3, 4, 5, 6, 7, 8
+*Nset, nset=NALL, generate
+ 1, 8, 1
+*Nset, nset=BOTTOM
+ 1, 2, 3, 4
+*Nset, nset=TOP
+ 5, 6, 7, 8
+*Nset, nset=NPIN
+ 1,
+*Nset, nset=NX
+ 2,
+*Elset, elset=EALL
+ 1,
+*Solid Section, elset=EALL, material=LDR_VISCO
+,
+*Material, name=LDR_VISCO
+*Density
+ 1.0e-09,
+**--------------------------------------------------------------------
+** ADDED: Rayleigh (mass-proportional) damping.
+** Why: the "relaxing" step releases the TOP displacement BC instantly
+** (*Boundary,OP=NEW with no ramp) while the specimen is at -60C, where
+** WLF has driven ETADEV/ETAVOL way up -- the viscous branches are
+** essentially frozen there, so the material has almost no physical
+** damping available exactly when the release-induced ring needs it
+** most. That's why the ring doesn't decay over 10 time units of
+** "relaxing" and is still present, unattenuated, when HEATING begins.
+** Rayleigh alpha damping doesn't depend on the (frozen) viscous
+** branches, so it damps the ring regardless of temperature.
+**
+** alpha below is a ROUGH STARTING POINT ONLY, estimated from eyeballing
+** the oscillation period in your Energy.txt (~0.5-0.6 time units,
+** i.e. ~1.5-2 Hz) targeting ~5-10% critical damping at that frequency
+** (alpha = 4*pi*f*zeta). It has NOT been derived from an actual modal
+** frequency of your model -- please check whether the ring is
+** adequately damped by the end of "relaxing" in a rerun and retune
+** alpha up/down accordingly. beta (stiffness-proportional) is left at
+** 0 deliberately: beta damping also reduces the stable time increment,
+** which is not a direction you want given the wave-speed-ratio issues
+** already seen -- only add it if alpha alone isn't enough.
+**--------------------------------------------------------------------
+*Damping, alpha=1.0
+*Depvar
+ 12,
+*User Material, constants=25
+** TEMPREF, CWLF1, CWLF2, A0EQ,  A1EQ,  A2EQ, B0EQ, B1EQ
+   20.,     6.5,    100.,  1.10, -0.30,  0.05,  1.,   1.,
+** KELAS, A0NEQ1, A1NEQ1, A2NEQ1, B0N1, B1N1, KVIS1, ETADEV1
+   300.,  2.0,  -0.50,   0.10,   1.,   1.,   300.,    5.,
+** ETAVOL1, A0NEQ2, A1NEQ2, A2NEQ2, B0N2, B1N2, KVIS2, ETADEV2
+   5.0,   2.0,  -0.30,   0.05,   1.,   1.,   300.,    20.,
+** ETAVOL2
+   20.0,
+*Initial Conditions, type=TEMPERATURE
+ NALL, 60.
+*Amplitude, name=LOADA
+ 0., 0., 1, 1.
+*Step, name=LOAD, nlgeom=YES
+*Dynamic, Explicit
+,1.0 
+*Variable Mass Scaling, dt=0.002, type=below min, frequency=10
+** conditions aux limites communes (uniaxial, faces laterales libres)
+*TEMPERATURE
+NALL,60.0
+*Boundary
+ BOTTOM, 3, 3
+ NPIN,   1, 2
+ NX,     2, 2
+*Boundary, amplitude=LOADA
+ TOP, 3, 3, 1.0
+*Output, field, number interval=20
+*Element Output, directions=YES
+ S, LE
+*Node Output
+ U, RF,NT
+*Output, history, time interval=0.1
+*Element Output, elset=EALL
+ S, LE
+*Node Output, nset=TOP
+ U3, RF3
+*Energy Output
+ ALLIE, ALLKE, ALLWK, ALLVD, ETOTAL
+*End Step
+*Step, name=COOLING, nlgeom=YES
+*Dynamic, Explicit
+, 1.0
+*Variable Mass Scaling, dt=0.002, type=below min, frequency=10
+*AMPLITUDE, NAME=TEMP_COOLING, DEFINITION=SMOOTH STEP
+0., 60.,
+1., -60.
+*TEMPERATURE,AMPLITUDE=TEMP_COOLING
+NALL,1.0
+*Output, field, number interval=20
+*Element Output, directions=YES
+ S, LE
+*Node Output
+ U, RF,NT
+*Output, history, time interval=0.1
+*Element Output, elset=EALL
+ S, LE
+*Node Output, nset=TOP
+ U3, RF3
+*Energy Output
+ ALLIE, ALLKE, ALLWK, ALLVD, ETOTAL
+*End Step
+******************
+*Step, name=relaxing, nlgeom=YES 
+*DYNAMIC, EXPLICIT
+, 10.
+*Variable Mass Scaling, dt=0.002, type=below min, frequency=5
+*TEMPERATURE
+NALL, -60.0
+*Boundary,OP=NEW
+BOTTOM, 3,3
+NPIN,1,2
+NX,2,2
+*Output, field, number interval=20
+*Element Output, directions=YES
+ S, LE
+*Node Output
+ U, RF,NT
+*Output, history, time interval=0.1
+*Element Output, elset=EALL
+ S, LE
+*Node Output, nset=TOP
+ U3, RF3
+*Energy Output
+ ALLIE, ALLKE, ALLWK, ALLVD, ETOTAL
+*End Step
+*********************
+*Step, name=HEATING, nlgeom=YES
+*DYNAMIC, EXPLICIT
+,10.0
+*Variable Mass Scaling, dt=0.002, type=below min, frequency=5
+*AMPLITUDE, NAME=TEMP_HEATING, DEFINITION=SMOOTH STEP
+0., -60.,
+10., 60.
+*TEMPERATURE,AMPLITUDE=TEMP_HEATING
+NALL,1.0
+*Output, field, number interval=40
+*Element Output, directions=YES
+ S, LE
+*Node Output
+ U, RF,NT
+*Output, history, time interval=0.1
+*Element Output, elset=EALL
+ S, LE
+*Node Output, nset=TOP
+ U3, RF3
+*Energy Output
+ ALLIE, ALLKE, ALLWK, ALLVD, ETOTAL
+*End Step

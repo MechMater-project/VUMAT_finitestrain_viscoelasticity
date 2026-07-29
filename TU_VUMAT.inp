@@ -1,0 +1,90 @@
+*Heading
+*Preprint, echo=NO, model=NO, history=NO
+*Node
+ 1, 0., 0., 0.
+ 2, 1, 0., 0.
+ 3, 1, 1, 0.
+ 4, 0., 1, 0.
+ 5, 0., 0., 1
+ 6, 1, 0., 1
+ 7, 1, 1,1
+ 8, 0., 1, 1
+*Element, type=C3D8
+ 1, 1, 2, 3, 4, 5, 6, 7, 8
+*Nset, nset=NALL, generate
+ 1, 8, 1
+*Nset, nset=BOTTOM
+ 1, 2, 3, 4
+*Nset, nset=TOP
+ 5, 6, 7, 8
+*Nset, nset=NPIN
+ 1,
+*Nset, nset=NX
+ 2,
+*Elset, elset=EALL
+ 1,
+*Solid Section, elset=EALL, material=LDR_VISCO
+,
+*Material, name=LDR_VISCO
+*Density
+ 1.0e-09,
+*Depvar
+ 12,
+*User Material, constants=25
+** TEMPREF, CWLF1, CWLF2, A0EQ,  A1EQ,  A2EQ, B0EQ, B1EQ
+   20.,     6.5,    100.,  1.10, -0.30,  0.05,  1.,   1.,
+** KELAS, A0NEQ1, A1NEQ1, A2NEQ1, B0N1, B1N1, KVIS1, ETADEV1
+   300.,  2.0,  -0.50,   0.10,   1.,   1.,   300.,    5.,
+** ETAVOL1, A0NEQ2, A1NEQ2, A2NEQ2, B0N2, B1N2, KVIS2, ETADEV2
+   5.0,   2.0,  -0.30,   0.05,   1.,   1.,   300.,    20.,
+** ETAVOL2
+   20.0,
+*Initial Conditions, type=TEMPERATURE
+ NALL, 30.
+*Amplitude, name=LOADA
+ 0., 0., 1, 1.
+*Amplitude, name=UNLOADA
+ 0., 1., 1, 0.
+*Step, name=LOAD
+*Dynamic, Explicit
+,1.0 
+*Fixed Mass Scaling, dt=0.002, type=below min
+** conditions aux limites communes (uniaxial, faces laterales libres)
+*Boundary
+ BOTTOM, 3, 3
+ NPIN,   1, 2
+ NX,     2, 2
+*Boundary, amplitude=LOADA
+ TOP, 3, 3, 1.0
+*Output, field, number interval=20
+*Element Output, directions=YES
+ S, LE
+*Node Output
+ U, RF
+*Output, history, time interval=0.1
+*Element Output, elset=EALL
+ S, LE
+*Node Output, nset=TOP
+ U3, RF3
+*Energy Output
+ ALLIE, ALLKE, ALLWK, ALLVD, ETOTAL
+*End Step
+*Step, name=UNLOAD
+*Dynamic, Explicit
+, 1.
+*Fixed Mass Scaling, dt=0.002, type=below min
+*Boundary, amplitude=UNLOADA
+ TOP, 3, 3, 1.0
+*Output, field, number interval=20
+*Element Output, directions=YES
+ S, LE
+*Node Output
+ U, RF
+*Output, history, time interval=0.1
+*Element Output, elset=EALL
+ S, LE
+*Node Output, nset=TOP
+ U3, RF3
+*Energy Output
+ ALLIE, ALLKE, ALLWK, ALLVD, ETOTAL
+*End Step
